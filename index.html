@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>Finora — Money & Crypto Tracker</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Finora" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ============ LOGIN GATE ============ -->
+  <div id="login" class="login">
+    <div class="login-card">
+      <div class="brand">F</div>
+      <h1>Finora</h1>
+      <p class="login-sub">Your private money &amp; crypto tracker.</p>
+      <div id="login-spinner" class="login-spinner"><span class="spinner"></span></div>
+      <div id="login-actions" class="hidden">
+      <button id="google-btn" class="btn-google">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Continue with Google
+      </button>
+      <p id="login-setup" class="login-setup hidden"></p>
+      <button id="guest-btn" class="btn-secondary">Continue without an account</button>
+      <p class="hint center">Sign in with Google to sync across devices, or continue locally on this device only.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <!-- Reminder banner -->
+    <div id="reminder-banner" class="reminder-banner hidden">
+      <span>🔔 You haven't logged today's spending yet.</span>
+      <button data-goto="spending" class="btn-link">Log now</button>
+      <button id="dismiss-reminder" class="btn-icon" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view" data-view="dashboard">
+      <header class="page-head">
+        <h1>Overview</h1>
+        <p class="sub" id="dash-date"></p>
+      </header>
+
+      <div class="networth-card">
+        <span class="label">Liquid Value (cash + crypto)</span>
+        <div class="networth" id="net-worth">—</div>
+        <div class="networth-break" id="net-break"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="stat-card">
+          <span class="label">Bank Balance</span>
+          <div class="stat" id="dash-bank">—</div>
+        </div>
+        <div class="stat-card">
+          <span class="label">Spent Today</span>
+          <div class="stat" id="dash-spent-today">—</div>
+        </div>
+        <div class="stat-card">
+          <span class="label">Investments</span>
+          <div class="stat" id="dash-invest">—</div>
+          <span class="delta" id="dash-invest-delta"></span>
+        </div>
+        <div class="stat-card">
+          <span class="label">Assets Value</span>
+          <div class="stat" id="dash-assets">—</div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Live Prices</h2>
+      <div id="dash-prices" class="prices-row"></div>
+
+      <div class="card advisor-card">
+        <div class="row between">
+          <h3>✨ AI Advisor</h3>
+          <button id="get-advice" class="btn-mini">Get advice</button>
+        </div>
+        <div id="advice-output" class="advice-output">
+          <p class="hint">Tap “Get advice” for a quick take on your finances from Grok.</p>
+        </div>
+        <p class="hint" id="advice-meta"></p>
+      </div>
+
+      <h2 class="section-title">Recent Spending</h2>
+      <ul id="dash-recent" class="list compact"></ul>
+    </section>
+
+    <!-- ============ BANK ============ -->
+    <section class="view hidden" data-view="bank">
+      <header class="page-head"><h1>Bank</h1></header>
+      <div class="card">
+        <label class="field">
+          <span>Current balance</span>
+          <div class="money-input">
+            <span class="cur" data-cur-symbol>$</span>
+            <input type="number" id="bank-balance" step="0.01" inputmode="decimal" placeholder="0.00" />
+          </div>
+        </label>
+        <button id="save-bank" class="btn-primary">Save balance</button>
+        <p class="hint" id="bank-updated"></p>
+      </div>
+
+      <div class="card">
+        <h3>Quick withdrawal / deposit</h3>
+        <p class="hint">Adjust your balance without retyping it.</p>
+        <div class="money-input">
+          <span class="cur" data-cur-symbol>$</span>
+          <input type="number" id="bank-adjust" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </div>
+        <div class="row gap">
+          <button id="bank-withdraw" class="btn-secondary">− Withdraw</button>
+          <button id="bank-deposit" class="btn-secondary">+ Deposit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SPENDING ============ -->
+    <section class="view hidden" data-view="spending">
+      <header class="page-head"><h1>Spending</h1></header>
+      <div class="card">
+        <h3>Log spending</h3>
+        <div class="row gap">
+          <label class="field grow">
+            <span>Amount</span>
+            <div class="money-input">
+              <span class="cur" data-cur-symbol>$</span>
+              <input type="number" id="spend-amount" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </div>
+          </label>
+          <label class="field">
+            <span>Date</span>
+            <input type="date" id="spend-date" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Category</span>
+          <select id="spend-category">
+            <option>Food</option><option>Transport</option><option>Shopping</option>
+            <option>Bills</option><option>Entertainment</option><option>Health</option>
+            <option>Cash withdrawal</option><option>Other</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Note (optional)</span>
+          <input type="text" id="spend-note" placeholder="e.g. groceries" />
+        </label>
+        <label class="check">
+          <input type="checkbox" id="spend-from-bank" checked />
+          <span>Subtract from bank balance</span>
+        </label>
+        <button id="add-spend" class="btn-primary">Add</button>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h3>This month</h3>
+          <span class="pill" id="spend-month-total">—</span>
+        </div>
+        <ul id="spend-list" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ============ INVESTMENTS ============ -->
+    <section class="view hidden" data-view="investments">
+      <header class="page-head">
+        <h1>Investments</h1>
+        <button id="refresh-prices" class="btn-icon" title="Refresh prices">⟳</button>
+      </header>
+      <div class="card">
+        <h3>Add a holding</h3>
+        <label class="field">
+          <span>Coin</span>
+          <select id="inv-coin">
+            <option value="bitcoin">Bitcoin (BTC)</option>
+            <option value="ethereum">Ethereum (ETH)</option>
+            <option value="solana">Solana (SOL)</option>
+          </select>
+        </label>
+        <div class="row gap">
+          <label class="field grow">
+            <span>Amount invested</span>
+            <div class="money-input">
+              <span class="cur" data-cur-symbol>$</span>
+              <input type="number" id="inv-amount" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </div>
+          </label>
+          <label class="field grow">
+            <span>Coins held</span>
+            <input type="number" id="inv-qty" step="any" inputmode="decimal" placeholder="0.0" />
+          </label>
+        </div>
+        <p class="hint">Tip: fill in just one — leave the other blank and it's calculated from the live price.</p>
+        <button id="add-inv" class="btn-primary">Add holding</button>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h3>Portfolio</h3>
+          <span class="pill" id="inv-total-delta">—</span>
+        </div>
+        <ul id="inv-list" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ============ ASSETS ============ -->
+    <section class="view hidden" data-view="assets">
+      <header class="page-head"><h1>Assets</h1></header>
+      <div class="card">
+        <h3>Add an item</h3>
+        <label class="field">
+          <span>Name</span>
+          <input type="text" id="asset-name" placeholder="e.g. iPhone 15 Pro" />
+        </label>
+        <div class="row gap">
+          <label class="field grow">
+            <span>Purchase price</span>
+            <div class="money-input">
+              <span class="cur" data-cur-symbol>$</span>
+              <input type="number" id="asset-price" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </div>
+          </label>
+          <label class="field">
+            <span>Bought on</span>
+            <input type="date" id="asset-date" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Depreciation</span>
+          <select id="asset-rate">
+            <option value="0.20">Electronics (−20%/yr)</option>
+            <option value="0.30">Phones / laptops (−30%/yr)</option>
+            <option value="0.15">Furniture (−15%/yr)</option>
+            <option value="0.25">Vehicles (−25%/yr)</option>
+            <option value="0.10">Jewelry / watches (−10%/yr)</option>
+            <option value="0">Holds value (0%)</option>
+            <option value="custom">Custom…</option>
+          </select>
+        </label>
+        <label class="field hidden" id="asset-custom-wrap">
+          <span>Custom rate (% per year)</span>
+          <input type="number" id="asset-custom" step="0.1" inputmode="decimal" placeholder="20" />
+        </label>
+        <button id="add-asset" class="btn-primary">Add item</button>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h3>Owned items</h3>
+          <span class="pill" id="asset-total">—</span>
+        </div>
+        <button id="valuate-assets" class="btn-secondary">✨ Update values with AI</button>
+        <p class="hint">Grok estimates each item's current resale value and caches it.</p>
+        <ul id="asset-list" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="view hidden" data-view="settings">
+      <header class="page-head"><h1>Settings</h1></header>
+      <div class="card">
+        <h3>Account</h3>
+        <div id="account-box" class="account-box"></div>
+        <button id="sign-out" class="btn-secondary">Sign out</button>
+      </div>
+      <div class="card">
+        <label class="field">
+          <span>Currency</span>
+          <select id="set-currency">
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="JPY">JPY (¥)</option>
+            <option value="AUD">AUD ($)</option>
+            <option value="CAD">CAD ($)</option>
+          </select>
+        </label>
+        <p class="hint">Crypto prices are fetched in this currency.</p>
+      </div>
+
+      <div class="card">
+        <h3>Daily reminder</h3>
+        <label class="check">
+          <input type="checkbox" id="set-reminder-on" />
+          <span>Remind me to log my spending</span>
+        </label>
+        <label class="field">
+          <span>Reminder time</span>
+          <input type="time" id="set-reminder-time" value="20:00" />
+        </label>
+        <button id="enable-notifs" class="btn-secondary">Enable notifications</button>
+        <p class="hint" id="notif-status"></p>
+      </div>
+
+      <div class="card">
+        <h3>Data</h3>
+        <div class="row gap">
+          <button id="export-data" class="btn-secondary">Export</button>
+          <button id="import-data" class="btn-secondary">Import</button>
+          <button id="reset-data" class="btn-danger">Reset all</button>
+        </div>
+        <input type="file" id="import-file" accept="application/json" class="hidden" />
+      </div>
+
+      <p class="hint center">Finora · all data stays on this device.</p>
+    </section>
+
+    <!-- ============ NAV ============ -->
+    <nav class="tabbar">
+      <button class="tab active" data-goto="dashboard"><span class="ico">🏠</span><span>Home</span></button>
+      <button class="tab" data-goto="bank"><span class="ico">🏦</span><span>Bank</span></button>
+      <button class="tab" data-goto="spending"><span class="ico">💸</span><span>Spend</span></button>
+      <button class="tab" data-goto="investments"><span class="ico">📈</span><span>Invest</span></button>
+      <button class="tab" data-goto="assets"><span class="ico">📦</span><span>Assets</span></button>
+      <button class="tab" data-goto="settings"><span class="ico">⚙️</span><span>More</span></button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+  <script type="module" src="firebase.js"></script>
+</body>
+</html>

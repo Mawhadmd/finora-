@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Firebase
+.firebase/
+firebase-debug.log
+*-debug.log
+
+# Local / temp
+*.tmp
+.groqkey.tmp
+auth-users.json
+finora-import.json
+
+# OS
+.DS_Store
+Thumbs.db
